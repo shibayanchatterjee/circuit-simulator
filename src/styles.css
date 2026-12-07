@@ -318,3 +318,29 @@ kbd {
 .modal header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
 .modal pre { margin: 12px; flex: 1; }
 .spacer { flex: 1; }
+
+/* Signal generator (source editor) */
+.sg { display: flex; flex-direction: column; align-items: stretch; }
+.sg select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 6px;
+}
+.sg .link { align-self: flex-start; margin-top: 6px; }
+.sg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.sg-grid .sg-field { min-width: 0; }
+.sg-field span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-field em { font-style: normal; opacity: 0.7; }
+.sg-field input { width: 100%; min-width: 0; }
+.sg-pwl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+.sg-pwl th { text-align: left; font-weight: 500; color: var(--muted); padding: 0 2px 3px; }
+.sg-pwl td { padding: 2px; }
+.sg-pwl td:last-child { width: 22px; }
+.sg-pwl input { width: 100%; min-width: 0; padding: 4px 6px; }
+.sg-pwl .link { margin: 0; }
+.sg-toggle { color: var(--muted); }
+.sg-preview { margin: 10px -8px 0 -14px; }
+.sg-spice code { font-size: 11px; word-break: break-all; }
