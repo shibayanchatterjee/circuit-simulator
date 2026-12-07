@@ -344,3 +344,10 @@ kbd {
 .sg-toggle { color: var(--muted); }
 .sg-preview { margin: 10px -8px 0 -14px; }
 .sg-spice code { font-size: 11px; word-break: break-all; }
+
+/* Run log (steps of a simulation run) */
+.run-log { margin: 6px 0; font-size: 12px; }
+.run-log summary { cursor: pointer; color: var(--muted); }
+.run-log table { border-collapse: collapse; margin-top: 4px; }
+.run-log td { padding: 1px 8px 1px 0; vertical-align: top; }
+.run-log td.t { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

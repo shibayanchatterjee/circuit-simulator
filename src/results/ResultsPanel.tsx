@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { RunEvent } from '../sim/engine';
 import { formatSI } from '../sim/format';
 import type { Issue } from '../sim/checks';
 import type { SimResult, Trace } from '../sim/results';
@@ -8,10 +9,10 @@ export const TRACE_COLORS = ['#2f7ef7', '#e8590c', '#2b9348', '#c2255c', '#7048e
 
 export type RunState =
   | { status: 'idle' }
-  | { status: 'running'; loading: boolean }
+  | { status: 'running'; loading: boolean; events: RunEvent[] }
   | { status: 'blocked'; issues: Issue[] }
-  | { status: 'failed'; message: string; log: string[] }
-  | { status: 'done'; result: SimResult; warnings: Issue[]; log: string[]; stale: boolean; ms: number };
+  | { status: 'failed'; message: string; log: string[]; events: RunEvent[] }
+  | { status: 'done'; result: SimResult; warnings: Issue[]; log: string[]; stale: boolean; ms: number; events: RunEvent[] };
 
 interface Props {
   run: RunState;
@@ -36,6 +37,29 @@ function IssueList({ issues, onClick }: { issues: Issue[]; onClick: (ids: string
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Timed list of the steps of a run. */
+function RunLog({ events, open }: { events: RunEvent[]; open?: boolean }) {
+  if (!events.length) return null;
+  return (
+    <details className="run-log" open={open}>
+      <summary>Run log ({events.length} steps)</summary>
+      <table>
+        <tbody>
+          {events.map((e, i) => (
+            <tr key={i}>
+              <td className="t">+{e.t} ms</td>
+              <td>
+                {e.stage}
+                {e.detail && <span className="muted"> {e.detail}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   );
 }
 
@@ -157,12 +181,19 @@ export function ResultsPanel({ run, visible, setVisible, onIssueClick, onClose, 
           <div className="failure">
             <p>{run.message}</p>
             {run.log.length > 0 && <pre>{run.log.join('\n')}</pre>}
+            <RunLog events={run.events} open />
           </div>
         )}
-        {run.status === 'running' && <div className="spinner" />}
+        {run.status === 'running' && (
+          <>
+            <div className="spinner" />
+            <RunLog events={run.events} open />
+          </>
+        )}
         {run.status === 'done' && result && (
           <>
             {run.warnings.length > 0 && <IssueList issues={run.warnings} onClick={onIssueClick} />}
+            <RunLog events={run.events} />
             {result.analysis === 'op' ? (
               <OpTable traces={result.traces} />
             ) : (

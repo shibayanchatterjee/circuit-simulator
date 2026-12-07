@@ -12,7 +12,7 @@ import { NetlistDialog } from './results/NetlistDialog';
 import { defaultVisible, ResultsPanel, type RunState } from './results/ResultsPanel';
 import { SimBar } from './results/SimBar';
 import { checkCircuit } from './sim/checks';
-import { engineWarm, runNetlist } from './sim/engine';
+import { engineWarm, logEvent, runNetlist, type RunEvent } from './sim/engine';
 import { formatSI } from './sim/format';
 import { buildNetlist } from './sim/netlist';
 import { fatalErrors, normaliseResult, notableWarnings } from './sim/results';
@@ -164,13 +164,26 @@ export default function App() {
     const nl = buildNetlist(schematic, conn, fileName.replace(/\.json$/, ''));
     const analysis = (schematic.sim ?? defaultSimSettings()).analysis;
     const key = circuitKey;
-    setRun({ status: 'running', loading: !engineWarm() });
+    // Every step of the run, shown in the results panel and the browser console.
+    const events: RunEvent[] = [];
+    const first: RunEvent = {
+      t: 0,
+      stage: `${analysis.toUpperCase()} run requested`,
+      detail: `${all.length} warnings from checks, netlist ${nl.text.split('\n').length} lines`,
+    };
+    logEvent(first);
+    events.push(first);
+    setRun({ status: 'running', loading: !engineWarm(), events: [...events] });
     const t0 = performance.now();
+    const onEvent = (e: RunEvent) => {
+      events.push(e);
+      setRun((prev) => (prev.status === 'running' ? { ...prev, loading: !engineWarm(), events: [...events] } : prev));
+    };
     try {
-      const { result, log } = await runNetlist(nl.text);
+      const { result, log } = await runNetlist(nl.text, { onEvent });
       const fatal = fatalErrors(log);
       if (fatal.length || !result.numVariables) {
-        setRun({ status: 'failed', message: 'ngspice could not simulate this circuit. Its messages are below.', log: fatal.length ? log : log.concat('(no data returned)') });
+        setRun({ status: 'failed', message: 'ngspice could not simulate this circuit. Its messages are below.', log: fatal.length ? log : log.concat('(no data returned)'), events });
         return;
       }
       const names = (id: string) => schematic.components.find((c) => c.id === id)?.name ?? id;
@@ -180,14 +193,14 @@ export default function App() {
         ...notableWarnings(log).map((m) => ({ severity: 'warning' as const, message: `ngspice: ${m}`, ids: [] })),
       ];
       lastRunCircuit.current = key;
-      setRun({ status: 'done', result: res, warnings, log, stale: false, ms: Math.round(performance.now() - t0) });
+      setRun({ status: 'done', result: res, warnings, log, stale: false, ms: Math.round(performance.now() - t0), events });
       const labelled = new Set(schematic.components.filter((c) => c.type === 'netlabel').map((c) => c.value.trim().toLowerCase()));
       setVisible((prev) => {
         const keep = prev.filter((id) => res.traces.some((t) => t.id === id));
         return keep.length ? keep : defaultVisible(res, labelled);
       });
     } catch (err) {
-      setRun({ status: 'failed', message: (err as Error).message, log: [] });
+      setRun({ status: 'failed', message: (err as Error).message, log: [], events });
     }
   }, [run.status, schematic, conn, fileName, circuitKey]);
 
