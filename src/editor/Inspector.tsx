@@ -1,12 +1,23 @@
 import { useEffect, useState } from 'react';
 import type { Connectivity } from '../model/connectivity';
 import { PARTS } from '../model/parts';
-import type { Component, Schematic } from '../model/types';
+import type { Component, Schematic, SimSettings } from '../model/types';
 import { validateValue } from '../model/values';
 import { modelsFor } from '../sim/models';
+import { SourceEditor } from './SourceEditor';
 import type { Action } from './state';
 
-function ComponentEditor({ c, conn, dispatch }: { c: Component; conn: Connectivity; dispatch: (a: Action) => void }) {
+function ComponentEditor({
+  c,
+  conn,
+  sim,
+  dispatch,
+}: {
+  c: Component;
+  conn: Connectivity;
+  sim?: SimSettings;
+  dispatch: (a: Action) => void;
+}) {
   const def = PARTS[c.type];
   const [name, setName] = useState(c.name);
   const [value, setValue] = useState(c.value);
@@ -39,18 +50,30 @@ function ComponentEditor({ c, conn, dispatch }: { c: Component; conn: Connectivi
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
             />
           </label>
-          <label>
-            {c.type === 'netlabel' ? 'Net name' : def.valueKind === 'model' ? 'Model' : 'Value'}
-            <input
-              list={def.valueKind === 'model' ? `models-${c.type}` : undefined}
-              value={value}
-              className={valueError ? 'invalid' : ''}
-              onChange={(e) => setValue(e.target.value)}
-              onBlur={commitValue}
-              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          {def.valueKind === 'source' ? (
+            <SourceEditor
+              key={c.id}
+              c={c}
+              sim={sim}
+              hint={def.valueHint}
+              onCommit={(v) => dispatch({ type: 'updateComponent', id: c.id, patch: { value: v } })}
             />
-          </label>
-          <p className={valueError ? 'hint error' : 'hint'}>{valueError ?? def.valueHint}</p>
+          ) : (
+            <>
+              <label>
+                {c.type === 'netlabel' ? 'Net name' : def.valueKind === 'model' ? 'Model' : 'Value'}
+                <input
+                  list={def.valueKind === 'model' ? `models-${c.type}` : undefined}
+                  value={value}
+                  className={valueError ? 'invalid' : ''}
+                  onChange={(e) => setValue(e.target.value)}
+                  onBlur={commitValue}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                />
+              </label>
+              <p className={valueError ? 'hint error' : 'hint'}>{valueError ?? def.valueHint}</p>
+            </>
+          )}
           {def.valueKind === 'model' && (
             <>
               <datalist id={`models-${c.type}`}>
@@ -127,7 +150,7 @@ export function Inspector({
     <aside className="inspector">
       <h3>Properties</h3>
       {selComps.length === 1 && selWires.length === 0 ? (
-        <ComponentEditor c={selComps[0]} conn={conn} dispatch={dispatch} />
+        <ComponentEditor c={selComps[0]} conn={conn} sim={schematic.sim} dispatch={dispatch} />
       ) : selection.length ? (
         <div className="inspector-body">
           <p>

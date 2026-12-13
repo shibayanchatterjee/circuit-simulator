@@ -26,6 +26,8 @@ npm run build      # production build in dist/
 **Simulation** (ngspice compiled to WebAssembly via `eecircuit-engine`, running in a Web Worker)
 - Operating point, transient, AC sweep and DC sweep, set from the toolbar. `Ctrl+Enter` runs.
 - Sources accept `5`, `DC 5`, `SIN(0 1 1k)`, `PULSE(0 5 0 1n 1n 1m 2m)`, `PWL(...)`, `AC 1`.
+- Signal generator editor for sources: pick DC, sine, pulse, square, triangle, PWL, exponential or FM,
+  fill in labelled fields and see a live waveform preview. "Edit as text" shows the SPICE value.
 - Built-in models: 1N4148, 1N4001, 1N5819, LED_RED, 2N3904, 2N2222, BC547, 2N3906, NMOS, PMOS, 2N7000.
   MOSFETs take a size too: `NMOS W=20u L=1u`.
 - Checks before running: missing ground, unconnected pins, bad values, unknown models, duplicate names,
